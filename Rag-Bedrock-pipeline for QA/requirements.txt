@@ -1,0 +1,30 @@
+# AWS SDK
+boto3>=1.35.0
+
+# LLM & Agent Framework
+langchain>=0.3.0
+langchain-aws>=0.2.0
+langchain-community>=0.3.0
+langchain-text-splitters>=0.3.0
+
+# Embeddings & Vector Store
+faiss-cpu>=1.8.0
+
+# Tool Agents — Live Sources
+wikipedia>=1.4.0
+youtube-search-python>=1.6.6
+youtube-transcript-api>=0.6.0
+
+# Web search (optional — needs SERPAPI_API_KEY or TAVILY_API_KEY)
+tavily-python>=0.5.0
+
+# Schema Validation
+pydantic>=2.5.0
+
+# Utilities
+python-dotenv>=1.0.0
+rich>=13.7.0
+tiktoken>=0.7.0
+
+# AWS deployment
+aws-sam-cli>=1.100.0; sys_platform != "win32"
