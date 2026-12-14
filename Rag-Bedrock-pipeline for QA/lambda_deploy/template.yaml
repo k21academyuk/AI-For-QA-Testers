@@ -1,0 +1,74 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  RAG-Based Test Knowledge Retrieval Pipeline on AWS Bedrock.
+  Serverless deployment with Lambda + API Gateway + S3.
+
+Globals:
+  Function:
+    Timeout: 120
+    MemorySize: 1024
+    Runtime: python3.12
+
+Parameters:
+  S3BucketName:
+    Type: String
+    Description: S3 bucket containing the FAISS index
+  S3IndexPrefix:
+    Type: String
+    Default: rag-bedrock/faiss-index
+    Description: S3 prefix for the FAISS index files
+
+Resources:
+
+  RAGQueryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: rag-bedrock-query
+      Handler: lambda_deploy/lambda_handler.handler
+      CodeUri: ../
+      Description: RAG pipeline query handler
+      Environment:
+        Variables:
+          RUN_MODE: lambda
+          S3_BUCKET_NAME: !Ref S3BucketName
+          S3_INDEX_PREFIX: !Ref S3IndexPrefix
+          BEDROCK_LLM_MODEL_ID: anthropic.claude-3-5-sonnet-20241022-v2:0
+          BEDROCK_EMBEDDING_MODEL_ID: amazon.titan-embed-text-v2:0
+          YOUTUBE_ENABLED: "true"
+          WIKIPEDIA_ENABLED: "true"
+          RETRIEVAL_CONFIDENCE_THRESHOLD: "0.6"
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            # Bedrock access
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource: '*'
+            # S3 read for FAISS index
+            - Effect: Allow
+              Action:
+                - s3:GetObject
+              Resource: !Sub 'arn:aws:s3:::${S3BucketName}/${S3IndexPrefix}/*'
+      Events:
+        QueryApi:
+          Type: Api
+          Properties:
+            Path: /query
+            Method: post
+            RestApiId: !Ref RAGApi
+
+  RAGApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      Description: RAG Query API
+
+Outputs:
+  ApiEndpoint:
+    Description: API Gateway endpoint URL
+    Value: !Sub 'https://${RAGApi}.execute-api.${AWS::Region}.amazonaws.com/prod/query'
+  FunctionArn:
+    Description: Lambda function ARN
+    Value: !GetAtt RAGQueryFunction.Arn
